@@ -37,7 +37,8 @@ or other items of worth.
             <button onclick="gw_openProject();">Upload</button>
             <input type="file" class="hidden" id="project-uploader" accept=".gw1">
             <button onclick="gw_downloadProject();">Download</button>
-            <button onclick="gw_packageProject();">Package</button>
+            <!-- <button onclick="gw_packageProject();">Package</button> -->
+            <button onclick="gw_toggleFileBox()">Close</button>
         </div>
     </div>
 	<div class="content">
@@ -198,6 +199,9 @@ or other items of worth.
     <!--JQuery-->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
 
+    <!--JSZip-->
+    <script src="./libraries/jszip.min.js"></script>
+
     <!--Gearworks JS and Libraries-->
     <script src="./editor/userInput.js"></script>
     <script src="./editor/codeActive.js"></script>
@@ -209,6 +213,9 @@ or other items of worth.
     <script src="./loaders/projectLoader.js"></script>
     <script src="./loaders/extLoader.js"></script>
     <script src="./loaders/sample-loader.js"></script>
+
+    <script src="./loaders/gw1/version2.js"></script>
+
     <script src="./loaders/gwLib.js"></script>
 </body>
 </html>
