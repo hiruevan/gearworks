@@ -82,58 +82,15 @@ or other items of worth.
 			</div>
 			<br><br><br>
 			</div>
-
-			<h2>Project README</h2>
-			<p>A README is a file that is included with most software. Because Gear Works is an open-source project, you can also access the README with our source-code linked at the bottom of the page.</p>
-
+			<div class="gwFlex">
+			<div class="gwBox" style="width: 80%; margin-bottom: 40px;">
+				<h2>Project README</h2>
+				<h3>A README is a file that is included with most software. Because Gear Works is an open-source project, it also includes a README. You can find it with our source-code linked at the bottom of the page, or read the copy displayed below.</h3>
+				<div id="readme-content"></div>
+			</div>
+			</div>
 			<!--Load README-->
-			<script>
-				function loadFile(filePath) {
-					var result = null;
-					var xmlhttp = new XMLHttpRequest();
-					xmlhttp.open("GET", filePath, false);
-					xmlhttp.send();
-					if (xmlhttp.status==200) {
-					result = xmlhttp.responseText;
-					}
-					return result;
-				}
-				function markdownToHtml(md) {
-					// Split the markdown content into lines
-					const lines = md.split('\n');
-					
-					let html = '';
-					let currentLine = '';
-					
-					// Loop through each line
-					for (let line of lines) {
-						// Check for headings
-						if (line.startsWith('# ')) {
-							html += `<h3>${line.substring(2)}</h3><br>`;
-						} else if (line.startsWith('## ')) {
-							// Extract edge name
-							currentLine = line.substring(3, line.lastIndexOf('(') - 1);
-							// Build HTML for edge with button
-							html += `<h4>${line.substring(3)}</h4><br>`;
-						} else {
-							// Convert bold text
-							line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-							// Convert italic text
-							line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
-							// Normal paragraph text
-							html += `<p>${line}</p>`;
-						}
-    					}
-    
-					return html;
-				}
-	
-				let file = loadFile("./README.md");
-				let html = markdownToHtml(file);
-				
-				html = html.replaceAll("\n", "<br>");
-				document.getElementsByClassName("container")[0].innerHTML += "<div class='README' style='background:lightgrey; padding:10px; margin:25px;'>" + html + "</div>";
-			</script>
+			<script src="./loaders/load-readme.js"></script>
         <footer>
             <a href="./legal">Legal</a> | <a href="./about">About</a> | <a href="https://github.com/hiruevan/gearworks?tab=readme-ov-file" target="_blank">Source Code</a> | <a href="">Donate</a>
         </footer>
