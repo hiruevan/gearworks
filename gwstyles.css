@@ -500,6 +500,12 @@ div.controls-div {
     background: white;
 }
 
+/* Legacy Canvas */
+canvas {
+    width: 100%;
+    height: auto;
+}
+
 /* Fullscreen preview */
 div.canvas-div.fullscreen {
     position: fixed;
