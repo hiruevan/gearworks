@@ -1,30 +1,61 @@
-// Console logging
-function gw_error(log) {
-    let id = Math.random()*97249857;
-    toLog = String(log).replaceAll("\n", "<br>");
-    document.getElementsByClassName("console-logs")[0].innerHTML += "<div id='" + id + "' class='error log'>" + toLog + "</div>";
-    gw_switchToConsole();
-    gw_escapeFullscreen();
-    if (document.getElementsByClassName('side-bar-control')[0].textContent === "▶") {
-        gw_toggleSideBar();
+
+function gw_addConsoleMessage(message, type = "log") {
+
+    const container = document.getElementsByClassName(
+        "console-logs"
+    )[0];
+
+    const element = document.createElement("div");
+
+    element.classList.add("log");
+
+    if (type === "error") {
+        element.classList.add("error");
+    } else if (type === "warn") {
+        element.classList.add("warn");
     }
-    let aTag = document.createElement("a");
-    aTag.href = "#" + id;
-    document.body.appendChild(aTag);
-    aTag.click();
-    gw_stop();
+
+    element.textContent = String(message);
+
+    container.appendChild(element);
+
+    // Keep console from growing indefinitely.
+    while (container.children.length > 1000) {
+        container.firstElementChild.remove();
+    }
+
+    container.scrollTop = container.scrollHeight;
+
 }
 
-function gw_log(log) {
-    toLog = String(log).replaceAll("\n", "<br>");
-    document.getElementsByClassName("console-logs")[0].innerHTML += "<div class='log'>" + toLog + "</div>";
+function gw_error(message) {
+
+    gw_addConsoleMessage(message, "error");
+
+    gw_switchToConsole();
+
+    if (typeof gw_escapeFullscreen === "function") {
+        gw_escapeFullscreen();
+    }
+
 }
 
-function gw_warn(log) {
-    toLog = String(log).replaceAll("\n", "<br>");
-    document.getElementsByClassName("console-logs")[0].innerHTML += "<div class='warn log'>" + toLog + "</div>";
+function gw_log(message) {
+
+    gw_addConsoleMessage(message, "log");
+
+}
+
+function gw_warn(message) {
+
+    gw_addConsoleMessage(message, "warn");
+
 }
 
 function gw_clearConsole() {
-    document.getElementsByClassName("console-logs")[0].innerHTML = "";
+
+    document.getElementsByClassName(
+        "console-logs"
+    )[0].replaceChildren();
+
 }
