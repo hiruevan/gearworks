@@ -1,13 +1,13 @@
 // Fullscreen
 function gw_fullscreen() {
     gw_goInFullscreen(document.getElementsByClassName("canvas-div")[0]);
-    document.getElementsByClassName("right")[0].textContent = "Escape";
+    document.getElementsByClassName("right")[0].innerHTML = '<img src="./images/esscape.svg">';
     document.getElementsByClassName("right")[0].setAttribute("onclick", "gw_escapeFullscreen();");
 }
 
 function gw_escapeFullscreen() {
     gw_goOutFullscreen(document.getElementsByClassName("canvas-div")[0]);
-    document.getElementsByClassName("right")[0].textContent = "Fullscreen";
+    document.getElementsByClassName("right")[0].innerHTML = '<img src="./images/fullscreen.svg">';
     document.getElementsByClassName("right")[0].setAttribute("onclick", "gw_fullscreen();");
 }
 

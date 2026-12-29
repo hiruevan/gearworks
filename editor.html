@@ -152,10 +152,10 @@ or other items of worth.
         <div class="right-bar">
             <div class="canvas-div">
                 <div class="controls-div">
-                    <a class="play-controls right" onclick="gw_fullscreen();">Fullscreen</a>
-                    <a class="play-controls" onclick="gw_run();">Run</a>
-                    <a class="play-controls right-left" onclick="gw_stop();">Stop</a></div>
-                <canvas width="800" height="800" id="cvs"></canvas>
+                    <a class="play-controls right" onclick="gw_fullscreen();"><img src="./images/fullscreen.svg"></a>
+                    <a class="play-controls" onclick="gw_run();"><img src="./images/run.svg"></a>
+                    <a class="play-controls right-left" onclick="gw_stop();"><img src="./images/stop.svg"></a></div>
+                <div id="sandbox-container"></div>
             </div>
             <div class="info-div">
                 <p>Mouse-x: <span id="m-x"></span><br>Mouse-y: <span id="m-y"></span></p>
@@ -214,6 +214,7 @@ or other items of worth.
     <script src="./loaders/extLoader.js"></script>
     <script src="./loaders/sample-loader.js"></script>
 
+    <script src="./loaders/gw1/version1.js"></script>
     <script src="./loaders/gw1/version2.js"></script>
 
     <script src="./loaders/gwLib.js"></script>
