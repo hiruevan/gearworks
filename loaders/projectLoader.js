@@ -137,7 +137,7 @@ function gw_bytesToUrl(bytes, name) {
     });
 }
 
-// New (ZIP) format -> what the editor needs
+// ZIP format -> what the editor needs
 async function gw_readZipProject(blob) {
     const project = await importGW1(await blob.arrayBuffer());
     const cab = project.cabinet;
@@ -169,11 +169,27 @@ async function gw_loadProjectFile(source) {
         const blob = new Blob([source]);
         const isZip = (await blob.slice(0, 2).text()) === "PK";
         loaded = isZip ? await gw_readZipProject(blob) : gw_readLegacyProject(await blob.text());
+        if (!isZip) {
+            // Old files may carry wrong type labels, so rebuild each URL from its bytes
+            const relabel = async (a) => ({
+                name: a.name,
+                url: await gw_bytesToUrl(await gw_urlToBytes(a.url), a.name)
+            });
+            loaded.images = await Promise.all(loaded.images.map(relabel));
+        }
     } catch (e) {
         console.error(e);
         alert("An error occured! " + e.message);
         return; // the current project is left untouched
     }
+
+    // Correct the type label on images saved by the old upload code
+    loaded.images = loaded.images.map((a) => ({
+        name: a.name,
+        url: a.url
+            .replace(/^data:[^,]*,(?=iVBORw0KGgo)/, "data:image/png;base64,")
+            .replace(/^data:[^,]*,(?=\/9j\/)/, "data:image/jpeg;base64,")
+    }));
 
     gw_project = loaded.project;
     document.getElementById("name-input").value = loaded.title;
