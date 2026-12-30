@@ -5,9 +5,9 @@
 // CONFIGURATION
 // ========================================
 
-// const GW_SANDBOX_ORIGIN = "https://sandbox.gearworks.org";
+const GW_SANDBOX_ORIGIN = "https://sandbox.gearworks.org";
 
-const GW_SANDBOX_ORIGIN = "http://127.0.0.1:8001";
+//const GW_SANDBOX_ORIGIN = "http://127.0.0.1:8001";
 const GW_SANDBOX_URL = GW_SANDBOX_ORIGIN + "/runtime.html";
 
 let gw_sandboxFrame = null;
