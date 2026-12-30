@@ -35,44 +35,27 @@ function gw_cabinetRemove(url, type) {
 
 // Images
 document.getElementById('img-upload').addEventListener('change', function() {
-    if (this.files && this.files[0]) {
-        var img = document.getElementById('add-img');
-        const ext = this.files[0].name.split(".")[1];
-        img.onload = () => {
-            URL.revokeObjectURL(img.src);  // no longer needed, free memory
-        }
+    const file = this.files[0];
+    if (!file) return;
 
-        if (ext != "png" && ext != "jpg" && ext != "jpeg" && ext != "svg") {
-            alert("Sorry, that's not a valid image!");
-            return;
-        }
-
-        img.src = URL.createObjectURL(this.files[0]); // set src to blob url
-
-        // Add list entry
-        gw_cabinet.imageNames.push(this.files[0].name);
-
-        gw_imgToDataURL(img.src, function(url) {
-            document.getElementsByClassName("cabinet-upload")[0].innerHTML += "<div class='grid-item'><img class='imported-image' src='" + url + "'><p class='image-text'>" + gw_cabinet.imageNames[gw_cabinet.imageNames.length - 1] + " <a style='font-size:15px;' href='" + url + "' download='" + gw_cabinet.imageNames[gw_cabinet.imageNames.length - 1] + "'>Download</a> <a style='font-size:15px;' href='javascript:gw_cabinetRemove(" + '"' + gw_cabinet.imageNames[gw_cabinet.imageNames.length - 1] + '", "image")' + "'>Remove</a></p></div>";
-            gw_cabinet.imageUrls.push(url);
-        }, ext);
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!["png", "jpg", "jpeg", "svg", "gif", "webp"].includes(ext)) {
+        alert("Sorry, that's not a valid image!");
+        return;
     }
-});
 
-function gw_imgToDataURL(src, callback, filetype) {
-    var image = new Image();
-    image.crossOrigin = 'Anonymous';
-    image.onload = function(){
-       var canvas = document.createElement('canvas');
-       var context = canvas.getContext('2d');
-       canvas.height = this.naturalHeight;
-       canvas.width = this.naturalWidth;
-       context.drawImage(this, 0, 0);
-       var dataURL = canvas.toDataURL('image/' + filetype);
-       callback(dataURL);
+    const reader = new FileReader();
+    reader.onload = () => {
+        const url = reader.result;
+        document.getElementById('add-img').src = url;
+        gw_cabinet.imageNames.push(file.name);
+        gw_cabinet.imageUrls.push(url);
+        gw_addCabinetItem({ name: file.name, url }, "image");
     };
-    image.src = src;
-}
+    reader.onerror = () => alert("Could not read that image.");
+    reader.readAsDataURL(file);
+    this.value = "";
+});
 
 // Sounds
 document.getElementById('sound-upload').addEventListener('change', function() {

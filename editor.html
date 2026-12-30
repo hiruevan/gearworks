@@ -27,7 +27,7 @@ or other items of worth.
 </head>
 <body spellcheck="false" style="background-color: #535353;">
 	<div class="top-bar">
-		<a href="https://gearworks.org"><img style=" height: 75% !important; margin-top: 10px;"src="./images/Gw-Favicon.svg"></a>
+		<a href="/"><img style=" height: 75% !important; margin-top: 10px;"src="./images/Gw-Favicon.svg"></a>
 		<span><button class="file-button" onclick="gw_toggleFileBox()">File ▼</button>
             </span>
 		<span><button onclick="window.location = './tutorials'">Tutorials</button></span>
@@ -37,7 +37,8 @@ or other items of worth.
             <button onclick="gw_openProject();">Upload</button>
             <input type="file" class="hidden" id="project-uploader" accept=".gw1">
             <button onclick="gw_downloadProject();">Download</button>
-            <button onclick="gw_packageProject();">Package</button>
+            <!-- <button onclick="gw_packageProject();">Package</button> -->
+            <button onclick="gw_toggleFileBox()">Close</button>
         </div>
     </div>
 	<div class="content">
@@ -153,7 +154,8 @@ or other items of worth.
                 <div class="controls-div">
                     <a class="play-controls right" onclick="gw_fullscreen();"><img src="./images/fullscreen.svg"></a>
                     <a class="play-controls" onclick="gw_run();"><img src="./images/run.svg"></a>
-                    <a class="play-controls right-left" onclick="gw_stop();"><img src="./images/stop.svg"></a></div>
+                    <a class="play-controls right-left" onclick="gw_stop();"><img src="./images/stop.svg"></a>
+                </div>
                 <div id="sandbox-container"></div>
             </div>
             <div class="cabinet page">
@@ -193,7 +195,10 @@ or other items of worth.
     <script src="./editor/ace-cfg.js"></script>
 
     <!--JQuery-->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="./libraries/jquery.min.js"></script>
+
+    <!--JSZip-->
+    <script src="./libraries/jszip.min.js"></script>
 
     <!--Editor Scripts-->
     <script src="./editor/runtime.js"></script>
@@ -207,5 +212,8 @@ or other items of worth.
     <script src="./loaders/projectLoader.js"></script>
     <script src="./loaders/extLoader.js"></script>
     <script src="./loaders/sample-loader.js"></script>
+
+    <script src="./loaders/gw1/version1.js"></script>
+    <script src="./loaders/gw1/version2.js"></script>
 </body>
 </html>

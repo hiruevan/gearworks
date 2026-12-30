@@ -3,21 +3,22 @@
 // extensions
 let xtns = [];
 
-function gw_toggleFileBox() {
-    if (document.getElementsByClassName("file-button")[0].textContent.includes("▼")) {
-        document.getElementsByClassName("file-box")[0].classList.remove("hidden");
-        document.getElementsByClassName("file-button")[0].textContent = "File ▲";
-    } else {
-        document.getElementsByClassName("file-box")[0].classList.add("hidden");
-        document.getElementsByClassName("file-button")[0].textContent = "File ▼";
-    }
+// The project as last opened. Keeps what the editor has no controls for
+// (settings, package, project id, extra script files) so saving doesn't lose it.
+let gw_project = null;
+
+function gw_toggleFileBox() { // Slated for removall ----------------------------------------------------------------
+    const box = document.getElementsByClassName("file-box")[0];
+    const button = document.getElementsByClassName("file-button")[0];
+    const opening = button.textContent.includes("▼");
+    box.classList.toggle("hidden", !opening);
+    button.textContent = opening ? "File ▲" : "File ▼";
 }
 
 function gw_openProject() {
     if (!confirm("Are you sure you want to replace the current contents of the Editor?")) {
         return;
     }
-
     document.getElementById("project-uploader").click();
 }
 
@@ -25,237 +26,228 @@ function gw_packageProject() {
 
 }
 
+// ---------- Saving ----------
 
-/*
+// Works for data:, blob: and normal URLs
+async function gw_urlToBytes(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Could not read asset: " + url);
+    return new Uint8Array(await response.arrayBuffer());
+}
 
-Special Symbols:
-⇇⇉⇔
+function gw_collectAssets(names, urls) {
+    return Promise.all(names.map(async (name, i) => ({ name, data: await gw_urlToBytes(urls[i]) })));
+}
 
-Hash \n || \r && #:
-#: ↯
-\n || \r: ↴
+// Editor state -> project object
+async function gw_buildProject() {
+    const base = gw_project || {};
+    const baseCabinet = base.cabinet || {};
+    const title = document.getElementById("name-input").value || "Untitled Project";
 
-.gw1 file format
+    const metadata = { ...base.metadata, title, modified: new Date().toISOString().replace("Z", "000+00:00") };
+    const pkg = { ...base.package };
+    if (base.metadata && base.metadata.title !== title) {
+        // Renamed: let the exporter rebuild these from the new title
+        delete pkg.NAME;
+        delete pkg.TARGET;
+    }
 
-META
-Project Title
-Js Content
-Images
-Sounds
-Extensions (Format of .gwx files)
-END
-*/
+    // The editor holds the entrance script; other script files are kept as they were
+    const entrance = baseCabinet["entrance-script"] || "files/main.js";
+    const files = (baseCabinet.files || [{ path: entrance }]).map((f) =>
+        f.path === entrance ? { path: f.path, content: editor.getValue() } : f
+    );
 
-document.getElementById("project-uploader").addEventListener("change", function() {
+    // Each extension is stored as its own .gwx file
+    const extensions = xtns.map((x, i) => ({
+        name: x.name,
+        path: "extensions/" + i + "_" + x.name.replace(/[\s\/\\:*?"<>|]+/g, "_") + ".gwx"
+    }));
+    const oldExtensionPaths = (baseCabinet.extensions || []).map((x) => x.path);
+    const extraFiles = (base.extraFiles || [])
+        .filter((f) => !oldExtensionPaths.includes(f.path))
+        .concat(extensions.map((x, i) => ({ path: x.path, data: gw_getExtensionFile(xtns[i]) })));
+
+    return {
+        metadata,
+        settings: base.settings,
+        package: pkg,
+        cabinet: {
+            ...baseCabinet,
+            "entrance-script": entrance,
+            files,
+            images: await gw_collectAssets(gw_cabinet.imageNames, gw_cabinet.imageUrls),
+            sounds: await gw_collectAssets(gw_cabinet.soundNames, gw_cabinet.soundUrls),
+            extensions
+        },
+        extraFiles
+    };
+}
+
+// Resolves to the bytes of the .gw1 file
+async function gw_getDownloadFile() {
+    gw_project = await gw_buildProject();
+    return exportGW1(gw_project);
+}
+
+async function gw_downloadProject() {
     gw_toggleFileBox();
-    const ext = this.files[0].name.split(".")[1];
+    try {
+        const bytes = await gw_getDownloadFile();
+        const name = gw_project.metadata.title.replace(/[\s\/\\:*?"<>|]+/g, "_");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+        link.download = name + ".gw1";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (e) {
+        console.error(e);
+        alert("Could not save the project: " + e.message);
+    }
+}
 
-    if (ext !== "gw1") {
+// ---------- Loading ----------
+
+document.getElementById("project-uploader").addEventListener("change", async function() {
+    const file = this.files[0];
+    if (!file) return;
+    gw_toggleFileBox();
+
+    if (!file.name.toLowerCase().endsWith(".gw1")) {
         alert("Sorry, that isn't a valid Gearworks project file (.gw1)!");
-        return;
+    } else {
+        await gw_loadProjectFile(file);
     }
-    var gw_reader = new FileReader();
-    gw_reader.onload = function(e) {
-        gw_loadProjectFile(e.target.result);
+    this.value = ""; // allows opening the same file again
+});
+
+const GW_MIME = {
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+    svg: "image/svg+xml", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4"
+};
+
+function gw_bytesToUrl(bytes, name) {
+    const type = GW_MIME[name.split(".").pop().toLowerCase()] || "application/octet-stream";
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(new Blob([bytes], { type }));
+    });
+}
+
+// ZIP format -> what the editor needs
+async function gw_readZipProject(blob) {
+    const project = await importGW1(await blob.arrayBuffer());
+    const cab = project.cabinet;
+    const entrance = cab.files.find((f) => f.path === cab["entrance-script"]);
+
+    const assets = (list) => Promise.all(
+        list.map(async (a) => ({ name: a.name, url: await gw_bytesToUrl(a.data, a.name) }))
+    );
+    const extensionTexts = cab.extensions.map((x) => {
+        const file = project.extraFiles.find((f) => f.path === x.path);
+        if (!file) throw new Error("Missing extension file: " + x.path);
+        return new TextDecoder().decode(file.data);
+    });
+
+    return {
+        project,
+        title: project.metadata.title,
+        code: entrance ? entrance.content : "",
+        images: await assets(cab.images),
+        sounds: await assets(cab.sounds),
+        extensionTexts
     };
-    gw_reader.readAsText(this.files[0]);
-})
+}
 
-function gw_loadProjectFile(text) {
-    document.getElementsByClassName("cabinet-upload")[0].innerHTML = "";
-
-    let pName = "";
-    let content = "";
-    gw_cabinet = {
-        imageNames: [],
-        imageUrls: [],
-        soundNames: [],
-        soundUrls: []
-    };
-    xtns = [];
-    let xtnsFiles = [];
-
-    let txt = text;
-
-    // Hash specail *Broken* characters
-    txt = txt.replaceAll("↯", "#");
-    txt = txt.replaceAll("↴", "\n");
-
-    if (!txt[13] == "1" || !txt[1] == "!") {
-        alert("An error occured!")
-        return;
-    }
-    for (let i = 0; i < txt.length; i++) {
-        if (txt[i] == "⇇") {
-            i++;
-            // Document & Meta
-            if (txt[i] == "!" || txt[i] == "M") {
-                while (txt[i] != "⇉") {
-                    i++;
-                }
-                // Thsese can be ignored
-            }
-            // Title
-            if (txt[i] == "T") {
-                while (txt[i] != "⇔") {
-                    i++;
-                }
-                i++;
-                while (txt[i] != "⇔") {
-                    pName += txt[i];
-                    i++;
-                }
-                i++;
-                // Author Ignored
-                while (txt[i] != "⇉") {
-                    i++;
-                }
-            }
-            // Js content
-            if (txt[i] == "J") {
-                while (txt[i] != "⇔") {
-                    i++;
-                }
-                i++;
-                while (txt[i] != "⇉") {
-                    content += txt[i];
-                    i++;
-                }
-            }
-            // Images
-            if (txt[i] == "I") {
-                let name = "";
-                let url = "";
-                while (txt[i] != "⇔") {
-                    i++;
-                }
-                i++;
-                while (txt[i] != "⇔") {
-                    name += txt[i];
-                    i++;
-                }
-                i++;
-                while(txt[i] != "⇉") {
-                    url += txt[i];
-                    i++;
-                }
-
-                gw_cabinet.imageNames.push(name);
-                gw_cabinet.imageUrls.push(url);
-                
-            }
-            // Sounds
-            if (txt[i] == "S") {
-                let name = "";
-                let url = "";
-                while (txt[i] != "⇔") {
-                    i++;
-                }
-                i++;
-                while (txt[i] != "⇔") {
-                    name += txt[i];
-                    i++;
-                }
-                i++;
-                while(txt[i] != "⇉") {
-                    url += txt[i];
-                    i++;
-                }
-
-                gw_cabinet.soundNames.push(name);
-                gw_cabinet.soundUrls.push(url);
-            }
-            // extensions
-            if (txt[i] == "X") {
-                while (txt[i] != "⇔") {
-                    i++;
-                }
-                i++;
-                let file = "";
-                while (txt[i] != "⇉") {
-                    file += txt[i];
-                    i++;
-                }
-                xtnsFiles.push(file);
-            }
-            if (txt[i] == "E") {
-                // Load everything In
-                document.getElementById("name-input").value = pName;
-                editor.setValue(content);
-                for (let i = 0; i < gw_cabinet.imageNames.length; i++) {
-                    document.getElementsByClassName("cabinet-upload")[0].innerHTML += "<div class='grid-item'><img class='imported-image' src='" + gw_cabinet.imageUrls[i] + "'><p class='image-text'>" + gw_cabinet.imageNames[i] + " <a style='font-size:15px;' href='" + gw_cabinet.imageUrls[i] + "' download='" + gw_cabinet.imageNames[i] + "'>Download</a> <a style='font-size:15px;' href='javascript:gw_cabinetRemove(" + '"' + gw_cabinet.imageNames[i] + '", "image")' + "'>Remove</a></p></div>";
-                }
-                for (let i = 0; i < gw_cabinet.soundNames.length; i++) {
-                    document.getElementsByClassName("cabinet-upload")[0].innerHTML += "<div class='grid-item'><audio class='imported-sound' src='" + gw_cabinet.soundUrls[i] + "' controls></audio><p class='sound-text'>" + gw_cabinet.soundNames[i] + " <a style='font-size:15px;' href='" + gw_cabinet.soundUrls[i] + "' download='" + gw_cabinet.soundNames[i] + "'>Download</a> <a style='font-size:15px;' href='javascript:gw_cabinetRemove(" + '"' + gw_cabinet.soundNames[i] + '", "sound")' + ";'>Remove</a></p></div>";
-                }
-                for (let i = 0; i < xtnsFiles.length; i++) {
-                    gw_loadExtension(gw_readExtensionFile(xtnsFiles[i]));
-                }
-                return;
-            }
+// Accepts a File/Blob (either format) or the text of an old project
+async function gw_loadProjectFile(source) {
+    let loaded;
+    try {
+        const blob = new Blob([source]);
+        const isZip = (await blob.slice(0, 2).text()) === "PK";
+        loaded = isZip ? await gw_readZipProject(blob) : gw_readLegacyProject(await blob.text());
+        if (!isZip) {
+            // Old files may carry wrong type labels, so rebuild each URL from its bytes
+            const relabel = async (a) => ({
+                name: a.name,
+                url: await gw_bytesToUrl(await gw_urlToBytes(a.url), a.name)
+            });
+            loaded.images = await Promise.all(loaded.images.map(relabel));
         }
+    } catch (e) {
+        console.error(e);
+        alert("An error occured! " + e.message);
+        return; // the current project is left untouched
     }
+
+    // Correct the type label on images saved by the old upload code
+    loaded.images = loaded.images.map((a) => ({
+        name: a.name,
+        url: a.url
+            .replace(/^data:[^,]*,(?=iVBORw0KGgo)/, "data:image/png;base64,")
+            .replace(/^data:[^,]*,(?=\/9j\/)/, "data:image/jpeg;base64,")
+    }));
+
+    gw_project = loaded.project;
+    document.getElementById("name-input").value = loaded.title;
+    editor.setValue(loaded.code);
+
+    gw_cabinet = {
+        imageNames: loaded.images.map((a) => a.name),
+        imageUrls: loaded.images.map((a) => a.url),
+        soundNames: loaded.sounds.map((a) => a.name),
+        soundUrls: loaded.sounds.map((a) => a.url)
+    };
+    document.getElementsByClassName("cabinet-upload")[0].innerHTML = "";
+    loaded.images.forEach((a) => gw_addCabinetItem(a, "image"));
+    loaded.sounds.forEach((a) => gw_addCabinetItem(a, "sound"));
+
+    // Clear the previous project's extensions
+    xtns = [];
+    document.querySelectorAll(".ext-docs, .ext-script").forEach((el) => el.remove());
+    loaded.extensionTexts.forEach((t) => gw_loadExtension(gw_readExtensionFile(t)));
 }
 
-function gw_getDownloadFile() {
-    let txt = "⇇!DOCTYPE⇔gw1⇉";
-    txt += "⇇META⇔" + Date().toString() + "⇉";
-    
-    txt += "⇇TITLE⇔" + document.getElementById("name-input").value.replaceAll("#", "↯") + "⇔gw_user⇉";
-
-    // Get editor Value
-    let eValue = editor.getValue();
-
-    // Hash specail *broken* characters
-    eValue = eValue.replaceAll("#", "↯");
-    eValue = eValue.replaceAll("\n", "↴");
-    eValue = eValue.replaceAll("\r", "↴");
-
-    txt += "⇇JSCONTENT⇔" + eValue + "⇉";
-    for (let i = 0; i < gw_cabinet.imageNames.length; i++) {
-        txt += "⇇IMAGE⇔" + gw_cabinet.imageNames[i] + "⇔" + gw_cabinet.imageUrls[i] + "⇉";
-    }
-
-    for (let i = 0; i < gw_cabinet.soundNames.length; i++) {
-        txt += "⇇SOUND⇔" + gw_cabinet.soundNames[i] + "⇔" + gw_cabinet.soundUrls[i] + "⇉";
-    }
-
-    // Extension is ⇇XTEN⇉
-    for (let i = 0; i < xtns.length; i++) {
-        txt += "⇇XTEN⇔" + gw_getExtensionFile(xtns[i]) + "⇉";
-    }
-    
-
-    txt += "⇇END⇉";
-
-    return txt;
+// Built with DOM calls so quotes in names (Floria's.png) don't break the links
+function gw_makeLink(text, onClick) {
+    const a = document.createElement("a");
+    a.textContent = text;
+    a.href = "#";
+    a.style.fontSize = "15px";
+    a.addEventListener("click", (e) => {
+        e.preventDefault();
+        onClick();
+    });
+    return a;
 }
 
-function gw_getExtensionFile(obj) {
-    let txt = "←!DOCTYPE↭gwx→";
-    txt += "←META↭" + obj.date + "→";
-    txt += "←TITLE↭" + obj.name.replaceAll("#", "↯") + "↭" + obj.author.replaceAll("#", "↯") + "→";
-    txt += "←OVERVEIW↭" + obj.overveiw.replaceAll("#", "↯").replaceAll("\n", "↴").replaceAll("\r", "↴") + "↭" + obj.color.replaceAll("#", "↯") + "→";
-    txt += "←JSCONTENT↭" + obj.js.replaceAll("#", "↯").replaceAll("\n", "↴").replaceAll("\r", "↴") + "→";
-    txt += "←DOCUMENTATION↭" + obj.docs.replaceAll("#", "↯").replaceAll("\n", "↴").replaceAll("\r", "↴") + "→"; 
-    txt += "←END→";
-    // for (let i = 0; i < specailSymbols.length; i++) {
-    //     txt = txt.replaceAll(specailSymbols[i], '');
-    // }
-    return txt;
+function gw_addCabinetItem(asset, type) {
+    const item = document.createElement("div");
+    item.className = "grid-item";
+
+    const media = document.createElement(type === "image" ? "img" : "audio");
+    media.className = "imported-" + type;
+    media.src = asset.url;
+    if (type === "sound") media.controls = true;
+
+    const label = document.createElement("p");
+    label.className = type + "-text";
+    const download = document.createElement("a");
+    download.textContent = "Download";
+    download.href = asset.url;
+    download.download = asset.name;
+    download.style.fontSize = "15px";
+    label.append(asset.name + " ", download, " ",
+        gw_makeLink("Remove", () => gw_cabinetRemove(asset.name, type)));
+
+    item.append(media, label);
+    document.getElementsByClassName("cabinet-upload")[0].appendChild(item);
 }
 
-function gw_downloadProject() {
-    gw_toggleFileBox();
-    let name = document.getElementById("name-input").value;
-
-    if (name == "") {
-        name = "Untitled_Project";
-    }
-    name = name.replaceAll(" ", "_");
-
-    gw_download(name + ".gw1", gw_getDownloadFile());
-}
+// ---------- Extensions (.gwx) ----------
 
 /*
 .gwx File format
@@ -271,52 +263,80 @@ Docs (Overveiw of objs + Function Docs)
 END
 */
 
-document.getElementById("ext-uploader").addEventListener("change", function() {
-    const ext = this.files[0].name.split(".")[1];
+function gw_getExtensionFile(obj) {
+    const esc = (s) => s.replaceAll("#", "↯");
+    const escLines = (s) => esc(s).replaceAll("\n", "↴").replaceAll("\r", "↴");
 
-    if (ext !== "gwx") {
+    let txt = "←!DOCTYPE↭gwx→";
+    txt += "←META↭" + obj.date + "→";
+    txt += "←TITLE↭" + esc(obj.name) + "↭" + esc(obj.author) + "→";
+    txt += "←OVERVEIW↭" + escLines(obj.overveiw) + "↭" + esc(obj.color) + "→";
+    txt += "←JSCONTENT↭" + escLines(obj.js) + "→";
+    txt += "←DOCUMENTATION↭" + escLines(obj.docs) + "→";
+    txt += "←END→";
+    return txt;
+}
+
+document.getElementById("ext-uploader").addEventListener("change", async function() {
+    const file = this.files[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".gwx")) {
         alert("Sorry, that isn't a valid Gearworks extension file (.gwx)!");
-        return;
+    } else {
+        gw_loadExtension(gw_readExtensionFile(await file.text()));
     }
-    var gw_reader = new FileReader();
-    gw_reader.onload = function(e) {
-        let xten = gw_readExtensionFile(e.target.result);
-        gw_loadExtension(xten);
-    };
-    gw_reader.readAsText(this.files[0]);
+    this.value = "";
 });
 
+function gw_extensionId(ext) {
+    return (ext.name + "-" + ext.author).replaceAll(" ", "_");
+}
+
 function gw_loadExtension(ext) {
-    if (document.getElementsByClassName(ext.name + "-" + ext.author).length > 0) {
+    if (xtns.some((x) => gw_extensionId(x) === gw_extensionId(ext))) {
         alert("You already loaded that extension.");
         return false;
-    };
+    }
     xtns.push(ext);
-    let d = document.createElement("div");
-    d.classList.add(ext.name.replaceAll(" ", "_") + "-" + ext.author.replaceAll(" ", "_"));
-    d.style = "background-color: " + ext.color;
-    d.innerHTML += "<p><b>" + ext.name + "</b> <a href='javascript:gw_download(" + '"' + ext.name + '.gwx"' + ", gw_getExtensionFile(xtns[" + (xtns.length-1) + "]));'>Download</a> <a href='javascript:gw_xtnRemove(" + '"' + (ext.name) + '"' + ")'>Remove</a></p>";
-    d.innerHTML += "<p><em>" + ext.overveiw + "</em></p>";
-    d.innerHTML += "<p>" + ext.docs + "</p>";
+
+    const d = document.createElement("div");
+    d.classList.add("ext-docs");
+    d.dataset.ext = gw_extensionId(ext);
+    d.style.backgroundColor = ext.color;
+
+    const heading = document.createElement("p");
+    const title = document.createElement("b");
+    title.textContent = ext.name;
+    heading.append(title, " ",
+        gw_makeLink("Download", () => gw_download(ext.name + ".gwx", gw_getExtensionFile(ext))), " ",
+        gw_makeLink("Remove", () => gw_xtnRemove(ext.name)));
+
+    // Overview and docs may contain HTML, as before
+    const overview = document.createElement("p");
+    overview.innerHTML = "<em>" + ext.overveiw + "</em>";
+    const docs = document.createElement("p");
+    docs.innerHTML = ext.docs;
+
+    d.append(heading, overview, docs);
     document.getElementsByClassName("extension-docs-holder")[0].appendChild(d);
 
-    let s = document.createElement("script");
-    // s.type = "module";
+    const s = document.createElement("script");
     s.textContent = ext.js;
     s.classList.add("ext-script");
+    s.dataset.ext = gw_extensionId(ext);
     document.body.appendChild(s);
+    return true;
 }
 
 function gw_xtnRemove(xtnName) {
-    let idx;
-    for (let i = 0; i < xtns.length+1; i++) {
-        if (i > xtns.length) return false;
-        if (xtns[i].name == xtnName) {
-            idx = i;
-            break;
-        }
-    }
+    const idx = xtns.findIndex((x) => x.name === xtnName);
+    if (idx === -1) return false;
 
-    document.getElementsByClassName(xtnName + "-" + xtns[idx].author)[0].remove();
+    const id = gw_extensionId(xtns[idx]);
+    document.querySelectorAll(".ext-docs, .ext-script").forEach((el) => {
+        if (el.dataset.ext === id) el.remove();
+    });
     xtns.splice(idx, 1);
+    return true;
 }
