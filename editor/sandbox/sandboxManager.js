@@ -102,6 +102,11 @@ function gw_createSandbox() {
 
     container.replaceChildren(frame);
 
+    frame.addEventListener('load', function() {
+        frame.focus();
+        frame.contentWindow.focus();
+    });
+
     gw_sandboxTimeout = setTimeout(function() {
         if (!gw_sandboxReady) {
             gw_error(
