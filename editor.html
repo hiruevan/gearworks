@@ -27,12 +27,12 @@ or other items of worth.
 </head>
 <body spellcheck="false" style="background-color: #535353;">
 	<div class="top-bar">
-		<a href="https://gearworks.org"><img style=" height: 75% !important; "src="./images/Gw-Favicon.svg"></a>
+		<a href="/"><img style=" height: 75% !important; margin-top: 10px;"src="./images/Gw-Favicon.svg"></a>
 		<span><button class="file-button" onclick="gw_toggleFileBox()">File ▼</button>
             </span>
 		<span><button onclick="window.location = './tutorials'">Tutorials</button></span>
 		<span><button onclick="window.location = './docs'">DOCS</button></span>
-        <span><input type="text" maxlength="32" placeholder="Untited Project" id="name-input"></span>
+        <span><input style="margin-top: 10px; margin-left: 8px;" type="text" maxlength="32" placeholder="Untited Project" id="name-input"></span>
         <div class="file-box hidden">
             <button onclick="gw_openProject();">Upload</button>
             <input type="file" class="hidden" id="project-uploader" accept=".gw1">
@@ -156,10 +156,7 @@ or other items of worth.
                     <a class="play-controls" onclick="gw_run();"><img src="./images/run.svg"></a>
                     <a class="play-controls right-left" onclick="gw_stop();"><img src="./images/stop.svg"></a>
                 </div>
-                <canvas width="800" height="800" id="cvs"></canvas>
-            </div>
-            <div class="info-div">
-                <p>Mouse-x: <span id="m-x"></span><br>Mouse-y: <span id="m-y"></span></p>
+                <div id="sandbox-container"></div>
             </div>
             <div class="cabinet page">
                 <div class="container">
@@ -198,26 +195,25 @@ or other items of worth.
     <script src="./editor/ace-cfg.js"></script>
 
     <!--JQuery-->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="./libraries/jquery.min.js"></script>
 
     <!--JSZip-->
     <script src="./libraries/jszip.min.js"></script>
 
-    <!--Gearworks JS and Libraries-->
-    <script src="./editor/userInput.js"></script>
-    <script src="./editor/codeActive.js"></script>
+    <!--Editor Scripts-->
+    <script src="./editor/runtime.js"></script>
     <script src="./editor/console.js"></script>
     <script src="./editor/fullscreen.js"></script>
     <script src="./editor/cabinet.js"></script>
     <script src="./editor/editor.js"></script>
+    <script src="./editor/sandbox/sandboxManager.js"></script>
 
+    <!--Project Loaders and Exporters-->
     <script src="./loaders/projectLoader.js"></script>
     <script src="./loaders/extLoader.js"></script>
     <script src="./loaders/sample-loader.js"></script>
 
     <script src="./loaders/gw1/version1.js"></script>
     <script src="./loaders/gw1/version2.js"></script>
-
-    <script src="./loaders/gwLib.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
                 <GEAR WORKS LICENSE>
-      <Version 1.2.1 - © 2026 Gear Works Team>
+      <Version 1.2.2 - © 2026 Gear Works Team>
 
 <Gear Works © 2026> by the Gear Works team. The Gear 
 Works team consists of (with GitHub usernames in 
@@ -11,11 +11,19 @@ parentheses) Evan Hill (hiruevan), Nathan Malaman
 
 "Software" refers to the Gear Works source code, binaries,
 assets, documentation, and related materials distributed
-through the Official Repository.
+through the Official Repository or the Sandbox Repository.
 
 "Official Repository" or "Source Code" refers to the Gear
 Works GitHub repository located at:
 <https://github.com/hiruevan/gearworks>
+
+"Sandbox" refers to the Gear Works sandbox environment,
+deployed at: <https://sandbox.gearworks.org>
+
+"Sandbox Repository" refers to the GitHub repository 
+containing the source code and related materials for the 
+Sandbox, located at:
+<https://github.com/hiruevan/gearworks-sandbox>
 
 "You" means any individual or legal entity exercising 
 rights under this License.
@@ -80,7 +88,7 @@ modified versions without written permission.
                <SECTION 5. Contributions>
 
 By submitting code, documentation, or other materials
-to the Official Repository:
+to the Official Repository or Sandbox Repository:
 1. You grant the Gear Works Team a perpetual, worldwide,
 royalty-free, irrevocable license to use, modify,
 distribute, and sublicense your contribution.
@@ -101,12 +109,13 @@ that are necessarily infringed by their contribution to
 the Software.
 
 This patent license applies only to the Software as 
-distributed through the Official Repository and does not 
-extend to:
+distributed through the Official Repository or Sandbox 
+Repository and does not extend to:
 1. Modified versions created by You that introduce new 
 patent infringement,
 2. Combinations of the Software with other software or
-hardware not included in the Official Repository,
+hardware not included in the Official Repository or
+Sandbox Repository,
 3. Or any Created Works.
 
 If You initiate patent litigation (including a cross-claim 
@@ -149,7 +158,26 @@ This License is automatically terminated if You violate
 any of its terms. Upon termination, You must cease all
 use and distribution of the Software.
 
-            <SECTION 12. License Versioning>
+      <SECTION 12. License Scope and Distribution>
+
+This License applies to all software, source code, 
+binaries, assets, documentation, and other materials 
+distributed as part of the Gear Works project through 
+either the Official Repository or the Sandbox Repository, 
+including the Software currently deployed at
+<https://sandbox.gearworks.org>.
+
+All subsequent distributions and redistributions of the 
+Software, whether modified or unmodified, must include a 
+copy of this License and retain all applicable copyright 
+notices.
+
+Any software or materials added to either repository as 
+part of the Gear Works project shall also be subject to 
+this License unless explicitly stated otherwise by the 
+Gear Works Team.
+
+            <SECTION 13. License Versioning>
 
 This License applies to the version of the Software
 with which it was distributed. The Gear Works Team may

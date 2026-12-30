@@ -4,7 +4,7 @@ let langTools = ace.require("ace/ext/language_tools");
 editor.setOptions({
     enableBasicAutocompletion: true,
     enableSnippets: true,
-    enableLiveAutocompletion: true,
+    enableLiveAutocompletion: false,
 });
 
 editor.setTheme("ace/theme/tomorrow_night_eighties");
