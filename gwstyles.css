@@ -252,7 +252,6 @@ div.footer {
     text-align: center;
 }
 
-
 /* ---------- Sidebar ---------- */
 
 div.side-bar {
@@ -498,6 +497,15 @@ div.controls-div {
     padding: 0;
     border: 0;
     background: white;
+}
+
+/* Legacy Canvas */
+canvas {
+    position: inherit;
+    top: 0px;
+    background-color: white;
+    width: 100%;
+    height: auto;
 }
 
 /* Fullscreen preview */
