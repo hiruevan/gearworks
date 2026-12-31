@@ -21,8 +21,9 @@ function gw_getSandboxAssets() {
 }
 
 function gw_run() {
+    tutorialRecordRun();
 
-    gw_stop();
+    gw_sandboxStop();
 
     const source = editor.getValue();
     const assets = gw_getSandboxAssets();
@@ -36,6 +37,7 @@ function gw_run() {
 // ========================================
 
 function gw_stop() {
+    tutorialRecordStop();
 
     gw_sandboxStop();
 
