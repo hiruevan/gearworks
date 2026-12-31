@@ -63,6 +63,8 @@ function gw_destroySandbox() {
         gw_sandboxFrame.remove();
     }
 
+    gw_audioStopProject();
+
     gw_sandboxFrame = null;
     gw_sandboxToken = null;
     gw_sandboxReady = false;
@@ -208,6 +210,22 @@ window.addEventListener("message", function(event) {
                     : "Unknown sandbox error."
             );
             break;
+
+        case "GW_AUDIO_UNLOCK":
+            gw_audioUnlock();
+            break;
+
+        case "GW_PLAY_SOUND":
+            if (
+                !data ||
+                typeof data.name !== "string" ||
+                typeof data.repeat !== "boolean"
+            ) {
+                return;
+            }
+
+            gw_audioPlay(data.name, data.repeat);
+            break;
     }
 });
 
@@ -258,6 +276,8 @@ function gw_sandboxStart(source, assets = {}) {
 
     try {
         gw_createSandbox();
+
+        gw_audioSetAssets(assets.sounds);
 
         gw_sandboxPendingProject = {
             source,
