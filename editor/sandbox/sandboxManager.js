@@ -295,5 +295,6 @@ function gw_sandboxStart(source, assets = {}) {
 /* Stop project */
 
 function gw_sandboxStop() {
+    gw_audioStopProject();
     gw_destroySandbox();
 }
