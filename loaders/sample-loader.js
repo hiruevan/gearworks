@@ -1,29 +1,49 @@
 function gw_loadFile(filePath) {
-    var result = null;
-    var xmlhttp = new XMLHttpRequest();
-    xmlhttp.open("GET", filePath, false);
-    xmlhttp.send();
-    if (xmlhttp.status==200) {
-      result = xmlhttp.responseText;
-    }
-    return result;
+    return fetch(filePath)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(
+                    "Failed to load project file: HTTP " +
+                    response.status
+                );
+            }
+
+            return response.text();
+        });
 }
 
-window.onload = function() {
+window.onload = async function() {
+    const params = new URLSearchParams(window.location.search);
+
     let projectToLoad = "";
-    if (window.location.search.length > 8 && window.location.search.includes("sample=")) { // Sample based project load
-        projectToLoad = "./samples/"
-        for (let i = 8; i < window.location.search.length; i++) {
-            projectToLoad += window.location.search[i];
-        }
-        projectToLoad += ".gw1";
-    } else if (window.location.search.length > 5 && window.location.search.includes("loc=")) { // Location based project load
-        for (let i = 5; i < window.location.search.length; i++) {
-            projectToLoad += window.location.search[i];
+
+    // Sample-based project loading
+    if (params.has("sample")) {
+        const sample = params.get("sample");
+
+        if (sample) {
+            projectToLoad = "./samples/" + sample + ".gw1";
         }
     }
-    if (projectToLoad.length > 1) { // Load project
-        const fileContent = gw_loadFile(decodeURI(projectToLoad));
-        gw_loadProjectFile(fileContent);
+
+    // Location-based project loading
+    else if (params.has("loc")) {
+        projectToLoad = params.get("loc");
     }
-}
+
+    // Load project
+    if (projectToLoad.length > 1) {
+        try {
+            const fileContent = await gw_loadFile(projectToLoad);
+
+            if (!fileContent) {
+                throw new Error("Project file is empty.");
+            }
+
+            gw_loadProjectFile(fileContent);
+
+        } catch (error) {
+            console.error("Project loading failed:", error);
+        }
+    }
+};
