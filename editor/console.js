@@ -29,9 +29,9 @@ function gw_addConsoleMessage(message, type = "log") {
 }
 
 function gw_error(message) {
+    gw_audioStopProject(); // Stop sounds
 
     gw_addConsoleMessage(message, "error");
-
     gw_switchToConsole();
 
     if (typeof gw_escapeFullscreen === "function") {
