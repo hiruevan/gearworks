@@ -12,7 +12,6 @@ const GW_AUDIO_REFILL_RATE = 20;
 const GW_AUDIO_MAX_PENDING = 8;
 
 let gw_audioContext = null;
-let gw_audioUnlocked = false;
 
 let gw_audioAssets = new Map();
 let gw_audioInstances = new Set();
@@ -171,52 +170,6 @@ function gw_audioSetAssets(sounds) {
     }
 }
 
-
-/* Unlock audio */
-
-function gw_audioUnlock() {
-    if (!gw_audioContext) {
-        const AudioContextClass =
-            window.AudioContext ||
-            window.webkitAudioContext;
-
-        if (!AudioContextClass) {
-            gw_audioWarning(
-                "Web Audio API is not supported by this browser."
-            );
-            return;
-        }
-
-        try {
-            gw_audioContext = new AudioContextClass();
-        } catch (error) {
-            gw_audioWarning(
-                "Unable to initialize audio: " + error.message
-            );
-            return;
-        }
-    }
-
-    if (gw_audioContext.state === "running") {
-        gw_audioUnlocked = true;
-        gw_audioFlushPending();
-        return;
-    }
-
-    // Call resume directly from the user-activation message handler.
-    gw_audioContext.resume().then(function() {
-        if (gw_audioContext.state === "running") {
-            gw_audioUnlocked = true;
-            gw_audioFlushPending();
-        }
-    }).catch(function(error) {
-        gw_audioWarning(
-            "Unable to unlock audio: " + error.message
-        );
-    });
-}
-
-
 /* Count looping sounds */
 
 function gw_audioLoopingCount() {
@@ -284,7 +237,6 @@ function gw_audioStartPlayback(name, repeat, buffer) {
 
 function gw_audioFlushPending() {
     if (
-        !gw_audioUnlocked ||
         !gw_audioContext ||
         gw_audioContext.state !== "running"
     ) {
@@ -373,7 +325,6 @@ function gw_audioPlay(name, repeat) {
     gw_audioProjectRequests++;
 
     if (
-        !gw_audioUnlocked ||
         !gw_audioContext ||
         gw_audioContext.state !== "running" ||
         !asset.buffer

@@ -211,10 +211,6 @@ window.addEventListener("message", function(event) {
             );
             break;
 
-        case "GW_AUDIO_UNLOCK":
-            gw_audioUnlock();
-            break;
-
         case "GW_PLAY_SOUND":
             if (
                 !data ||
