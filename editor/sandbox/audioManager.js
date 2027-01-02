@@ -1,4 +1,3 @@
-
 /* ========================================
  * GEAR WORKS AUDIO MANAGER
  * ======================================== */
@@ -6,6 +5,9 @@
 const GW_AUDIO_MAX_INSTANCES = 16;
 const GW_AUDIO_MAX_LOOPING = 4;
 const GW_AUDIO_MAX_PROJECT_REQUESTS = 100;
+const GW_AUDIO_REQUEST_WINDOW_MS = 5000;
+
+let gw_audioWindowStart = Date.now();
 
 const GW_AUDIO_BUCKET_CAPACITY = 30;
 const GW_AUDIO_REFILL_RATE = 20;
@@ -29,6 +31,7 @@ let gw_audioGeneration = 0;
 
 function gw_audioResetLimits() {
     gw_audioTokens = GW_AUDIO_BUCKET_CAPACITY;
+    gw_audioWindowStart = Date.now();
     gw_audioLastRefill = Date.now();
     gw_audioProjectRequests = 0;
     gw_audioWarningTime = 0;
@@ -312,12 +315,17 @@ function gw_audioPlay(name, repeat) {
         return;
     }
 
-    if (
-        gw_audioProjectRequests >=
-        GW_AUDIO_MAX_PROJECT_REQUESTS
-    ) {
+    const now = Date.now();
+
+    // Start a new count once the window has passed
+    if (now - gw_audioWindowStart >= GW_AUDIO_REQUEST_WINDOW_MS) {
+        gw_audioProjectRequests = 0;
+        gw_audioWindowStart = now;
+    }
+
+    if (gw_audioProjectRequests >= GW_AUDIO_MAX_PROJECT_REQUESTS) {
         gw_audioWarning(
-            "Audio request limit exceeded. Further playback requests are blocked."
+            "Too many sounds at once. Playback will resume in a few seconds."
         );
         return;
     }
